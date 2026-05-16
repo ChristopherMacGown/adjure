@@ -1,6 +1,11 @@
 from dataclasses import dataclass
+from typing import TypeIs
 
 type Token = LongOpt | LongOptWithValue | Positional | Separator | ShortRun
+
+
+def is_positional(t: Token) -> TypeIs["Positional"]:
+    return isinstance(t, Positional)
 
 
 @dataclass(frozen=True, slots=True)
