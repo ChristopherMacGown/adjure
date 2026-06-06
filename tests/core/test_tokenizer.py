@@ -3,7 +3,7 @@ from collections.abc import Callable
 import pytest
 from _pytest.mark import ParameterSet
 
-from adjure.kernel.tokenizer import (
+from adjure.core.tokenizer import (
     LongOpt,
     LongOptWithValue,
     Positional,

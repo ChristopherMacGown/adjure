@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TypeIs
 
@@ -33,7 +34,7 @@ class ShortRun:
 class Separator: ...
 
 
-def tokenize(args: list[str]) -> list[Token]:
+def tokenize(args: Sequence[str]) -> list[Token]:
     tokens: list[Token] = []
     positional: bool = False
 

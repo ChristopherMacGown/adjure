@@ -1,12 +1,10 @@
 # pyright: reportAny=false,reportExplicitAny=false
 
-from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from inspect import Parameter
 from itertools import takewhile
-from this import s
-from typing import Self, cast, final
+from typing import Self, cast
 
 from .command_spec import (
     Arg,
@@ -14,10 +12,10 @@ from .command_spec import (
     CommandSpec,
     CommandTree,
     Flag,
-    Group,
     Opt,
     ParamShape,
 )
+from .error import ParseError, RouteError
 from .tokenizer import (
     LongOpt,
     LongOptWithValue,
@@ -30,18 +28,6 @@ from .tokenizer import (
 
 empty = Parameter.empty
 type Binding = tuple[str, ...] | str | bool | int
-
-
-class RouteError(Exception): ...
-
-
-@final
-class ParseError(Exception):
-    def __init__(self, message: str, token_index: int | None = None):
-        super().__init__(message)
-
-        self.message = message
-        self.token_index = token_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,8 +89,8 @@ class ParseContext:
         if len(self.cursor.peek_all()) > 0:
             raise self.parse_error("cannot bind with remainder")
 
-        for p in (*self.spec.positionals, *self.spec.by_long.values()):
-            if p.name in self.by_param:
+        for p in self.spec.params:
+            if p.name in self.by_param or p.kind is Parameter.VAR_POSITIONAL:
                 continue
 
             value = empty
@@ -171,9 +157,9 @@ def _produce(
             assert value is not None
             return value
         case Arg(), _:
-            assert value is not None
+            assert isinstance(value, str)
             if isinstance(prior, tuple):
-                return prior + (value,)
+                return (*prior, value)
             return value
 
 
