@@ -2,8 +2,9 @@
 
 
 import functools
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from inspect import Parameter, _ParameterKind  # pyright: ignore[reportPrivateUsage]
+from typing import Any
 from unittest.mock import MagicMock
 
 from conftest import (  # pyright: ignore[reportImplicitRelativeImport]
@@ -13,7 +14,7 @@ from conftest import (  # pyright: ignore[reportImplicitRelativeImport]
     scenario,
 )
 
-from adjure.kernel.command_spec import (
+from adjure.core.command_spec import (
     Arg,
     Command,
     CommandSpec,
@@ -23,8 +24,8 @@ from adjure.kernel.command_spec import (
     Opt,
     ParameterSpec,
 )
-from adjure.kernel.parser import Bound, ParseError, RouteError, bind, parse, walk
-from adjure.kernel.tokenizer import (
+from adjure.core.parser import Bound, ParseError, RouteError, bind, parse, walk
+from adjure.core.tokenizer import (
     LongOpt,
     LongOptWithValue,
     Positional,
@@ -40,7 +41,7 @@ def make_spec(
     name: str, *params: ParameterSpec, injected: tuple[ParameterSpec, ...] = ()
 ) -> CommandSpec:
     return CommandSpec(
-        name, SPEC_MOCK, params, injected, source_location=("<test>", 0), help=None
+        name, SPEC_MOCK, params, injected, location=("<test>", 0), help=None
     )
 
 
@@ -81,7 +82,7 @@ spec_vari = functools.partial(
 )
 
 
-def spec_long(name: str, flag: bool = False, tri_state: bool = False) -> ParameterSpec:
+def spec_long(name: str | None, flag: bool = False, tri_state: bool = False) -> ParameterSpec:
     shape = Opt(long=name)
     if flag:
         shape = Flag(long=name, tri_state=tri_state, negation=f"no-{name}")
@@ -97,7 +98,7 @@ def spec_long(name: str, flag: bool = False, tri_state: bool = False) -> Paramet
 
 
 def spec_short(name: str, flag: bool = False, count: bool = False) -> ParameterSpec:
-    shape = Opt(long="", short=name, count=count)
+    shape = Opt(long=None, short=name, count=count)
     if flag:
         shape = Flag(long="", short=name)
 
@@ -281,11 +282,13 @@ def test_walk(case: Case[CommandTree]):
         assert walk(node, segments) == case.expected
 
 
-def bound(spec: CommandSpec, **kwargs) -> Bound:
+def bound(spec: CommandSpec, **kwargs: Any) -> Bound:
     return Bound(spec, by_param=kwargs)
 
 
-def group(children, name: str | None = None, **kwargs) -> Case[CommandTree]:
+def group(
+    children: Mapping[str, CommandTree], name: str | None = None, **kwargs: Any
+) -> Case[CommandTree]:
     if name is None:
         name = "root"
 
